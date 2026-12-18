@@ -1,0 +1,555 @@
+{
+  "uid": "accounts",
+  "title": "Управление аккаунтами",
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "Общая статистика",
+      "url": "/d/overview",
+      "icon": "dashboard"
+    },
+    {
+      "type": "link",
+      "title": "Управление аккаунтами",
+      "url": "/d/accounts",
+      "icon": "dashboard"
+    },
+    {
+      "type": "link",
+      "title": "Карточка аккаунта",
+      "url": "/d/card",
+      "icon": "dashboard"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "account",
+        "label": "Выбранный ID",
+        "type": "query",
+        "query": "SELECT id::text AS __text,id::text AS __value FROM accounts ORDER BY id DESC",
+        "datasource": {
+          "type": "postgres",
+          "uid": "antifraud"
+        },
+        "refresh": 1,
+        "sort": 0
+      },
+      {
+        "name": "search",
+        "label": "ID или домен",
+        "type": "textbox",
+        "query": "*",
+        "current": {
+          "text": "*",
+          "value": "*"
+        },
+        "options": [
+          {
+            "text": "*",
+            "value": "*",
+            "selected": true
+          }
+        ]
+      },
+      {
+        "name": "country",
+        "label": "Страна",
+        "type": "query",
+        "query": "SELECT 'Все' UNION ALL SELECT DISTINCT owner_country FROM accounts",
+        "datasource": {
+          "type": "postgres",
+          "uid": "antifraud"
+        },
+        "refresh": 1,
+        "sort": 0
+      },
+      {
+        "name": "state",
+        "label": "Статус",
+        "type": "query",
+        "query": "SELECT 'Все' UNION ALL SELECT DISTINCT status FROM v_accounts",
+        "datasource": {
+          "type": "postgres",
+          "uid": "antifraud"
+        },
+        "refresh": 1,
+        "sort": 0
+      },
+      {
+        "name": "score",
+        "label": "Рейтинг ниже",
+        "type": "textbox",
+        "query": "101",
+        "current": {
+          "text": "101",
+          "value": "101"
+        },
+        "options": [
+          {
+            "text": "101",
+            "value": "101",
+            "selected": true
+          }
+        ]
+      },
+      {
+        "name": "amount",
+        "label": "Событий больше",
+        "type": "textbox",
+        "query": "-1",
+        "current": {
+          "text": "-1",
+          "value": "-1"
+        },
+        "options": [
+          {
+            "text": "-1",
+            "value": "-1",
+            "selected": true
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Аккаунты • нажмите ID для перехода в карточку",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 12
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "antifraud"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "rawQuery": true,
+          "rawSql": "SELECT a.id AS \"ID\", email_domain AS \"Домен\",owner_country AS \"Страна\", current_plan AS \"Тариф\", trust_score AS \"Рейтинг\",status AS \"Статус\",count(e.id) AS \"События\"\nFROM v_accounts a LEFT JOIN events e ON e.account_id=a.id\nWHERE (${search:sqlstring}='*' OR a.id::text=${search:sqlstring} OR email_domain ILIKE '%'||${search:sqlstring}||'%')\nAND (${country:sqlstring}='Все' OR owner_country=${country:sqlstring})\nAND (${state:sqlstring}='Все' OR status=${state:sqlstring})\nAND trust_score<CAST(${score:sqlstring} AS integer)\nGROUP BY a.id,email_domain,owner_country,current_plan,trust_score,status\nHAVING count(e.id)>CAST(${amount:sqlstring} AS integer) ORDER BY a.id DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ID"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть",
+                    "url": "/d/card?var-account=${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 2,
+      "title": "Новый аккаунт",
+      "type": "volkovlabs-form-panel",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 8,
+        "h": 11
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "sync": true,
+        "updateEnabled": "auto",
+        "layout": {
+          "variant": "single",
+          "orientation": "horizontal",
+          "padding": 10
+        },
+        "buttonGroup": {
+          "orientation": "center",
+          "size": "md"
+        },
+        "resetAction": {
+          "mode": "initial"
+        },
+        "reset": {
+          "variant": "hidden"
+        },
+        "saveDefault": {
+          "variant": "hidden"
+        },
+        "submit": {
+          "text": "Создать",
+          "variant": "primary",
+          "icon": "check"
+        },
+        "elementValueChanged": "",
+        "elements": [
+          {
+            "id": "email_domain",
+            "uid": "email_domain",
+            "title": "Домен",
+            "labelWidth": 12,
+            "value": "",
+            "type": "string"
+          },
+          {
+            "id": "owner_country",
+            "uid": "owner_country",
+            "title": "Страна",
+            "labelWidth": 12,
+            "value": "DE",
+            "type": "string"
+          },
+          {
+            "id": "registration_client",
+            "uid": "registration_client",
+            "title": "Клиент",
+            "labelWidth": 12,
+            "value": "web",
+            "type": "select",
+            "options": [
+              {
+                "id": "web",
+                "value": "web",
+                "label": "web"
+              },
+              {
+                "id": "mobile",
+                "value": "mobile",
+                "label": "mobile"
+              },
+              {
+                "id": "desktop",
+                "value": "desktop",
+                "label": "desktop"
+              }
+            ]
+          },
+          {
+            "id": "current_plan",
+            "uid": "current_plan",
+            "title": "Тариф",
+            "labelWidth": 12,
+            "value": "free",
+            "type": "select",
+            "options": [
+              {
+                "id": "free",
+                "value": "free",
+                "label": "free"
+              },
+              {
+                "id": "pro",
+                "value": "pro",
+                "label": "pro"
+              },
+              {
+                "id": "max",
+                "value": "max",
+                "label": "max"
+              }
+            ]
+          }
+        ],
+        "initial": {
+          "header": [],
+          "contentType": "application/json",
+          "payloadMode": "all",
+          "payload": {},
+          "code": "",
+          "getPayload": "return {};",
+          "method": "-",
+          "url": ""
+        },
+        "update": {
+          "header": [],
+          "contentType": "application/json",
+          "payloadMode": "all",
+          "payload": {},
+          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Изменения сохранены']); setTimeout(()=>window.location.assign('/d/accounts'),450)} else {context.grafana.notifyError(['Ошибка','Проверьте данные, историю и статус аккаунта'])}",
+          "getPayload": "return {};",
+          "method": "POST",
+          "url": "http://localhost:18080/accounts",
+          "confirm": false
+        },
+        "confirmModal": {
+          "title": "Удаление аккаунта",
+          "body": "Удалить выбранный аккаунт без возможности восстановления?",
+          "confirm": "Удалить",
+          "cancel": "Отмена",
+          "elementDisplayMode": "modified",
+          "columns": {
+            "include": [
+              "name",
+              "oldValue",
+              "newValue"
+            ],
+            "name": "Поле",
+            "oldValue": "Было",
+            "newValue": "Стало"
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Редактирование • $account",
+      "type": "volkovlabs-form-panel",
+      "gridPos": {
+        "x": 8,
+        "y": 12,
+        "w": 8,
+        "h": 11
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "sync": true,
+        "updateEnabled": "auto",
+        "layout": {
+          "variant": "single",
+          "orientation": "horizontal",
+          "padding": 10
+        },
+        "buttonGroup": {
+          "orientation": "center",
+          "size": "md"
+        },
+        "resetAction": {
+          "mode": "initial"
+        },
+        "reset": {
+          "variant": "hidden"
+        },
+        "saveDefault": {
+          "variant": "hidden"
+        },
+        "submit": {
+          "text": "Сохранить",
+          "variant": "primary",
+          "icon": "check"
+        },
+        "elementValueChanged": "",
+        "elements": [
+          {
+            "id": "email_domain",
+            "uid": "email_domain",
+            "title": "Домен",
+            "labelWidth": 12,
+            "value": "example.org",
+            "type": "string"
+          },
+          {
+            "id": "owner_country",
+            "uid": "owner_country",
+            "title": "Страна",
+            "labelWidth": 12,
+            "value": "DE",
+            "type": "string"
+          },
+          {
+            "id": "registration_client",
+            "uid": "registration_client",
+            "title": "Клиент",
+            "labelWidth": 12,
+            "value": "web",
+            "type": "select",
+            "options": [
+              {
+                "id": "web",
+                "value": "web",
+                "label": "web"
+              },
+              {
+                "id": "mobile",
+                "value": "mobile",
+                "label": "mobile"
+              },
+              {
+                "id": "desktop",
+                "value": "desktop",
+                "label": "desktop"
+              }
+            ]
+          },
+          {
+            "id": "current_plan",
+            "uid": "current_plan",
+            "title": "Тариф",
+            "labelWidth": 12,
+            "value": "free",
+            "type": "select",
+            "options": [
+              {
+                "id": "free",
+                "value": "free",
+                "label": "free"
+              },
+              {
+                "id": "pro",
+                "value": "pro",
+                "label": "pro"
+              },
+              {
+                "id": "max",
+                "value": "max",
+                "label": "max"
+              }
+            ]
+          }
+        ],
+        "initial": {
+          "header": [],
+          "contentType": "application/json",
+          "payloadMode": "all",
+          "payload": {},
+          "code": "",
+          "getPayload": "return {};",
+          "method": "GET",
+          "url": "http://localhost:18080/accounts/${account}"
+        },
+        "update": {
+          "header": [],
+          "contentType": "application/json",
+          "payloadMode": "all",
+          "payload": {},
+          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Изменения сохранены']); setTimeout(()=>window.location.reload(),450)} else {context.grafana.notifyError(['Ошибка','Проверьте данные, историю и статус аккаунта'])}",
+          "getPayload": "return {};",
+          "method": "PUT",
+          "url": "http://localhost:18080/accounts/${account}",
+          "confirm": false
+        },
+        "confirmModal": {
+          "title": "Удаление аккаунта",
+          "body": "Удалить выбранный аккаунт без возможности восстановления?",
+          "confirm": "Удалить",
+          "cancel": "Отмена",
+          "elementDisplayMode": "modified",
+          "columns": {
+            "include": [
+              "name",
+              "oldValue",
+              "newValue"
+            ],
+            "name": "Поле",
+            "oldValue": "Было",
+            "newValue": "Стало"
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Удаление • $account",
+      "type": "volkovlabs-form-panel",
+      "gridPos": {
+        "x": 16,
+        "y": 12,
+        "w": 8,
+        "h": 11
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "sync": true,
+        "updateEnabled": "auto",
+        "layout": {
+          "variant": "none",
+          "orientation": "horizontal",
+          "padding": 10
+        },
+        "buttonGroup": {
+          "orientation": "center",
+          "size": "md"
+        },
+        "resetAction": {
+          "mode": "initial"
+        },
+        "reset": {
+          "variant": "hidden"
+        },
+        "saveDefault": {
+          "variant": "hidden"
+        },
+        "submit": {
+          "text": "Удалить",
+          "variant": "destructive",
+          "icon": "check"
+        },
+        "elementValueChanged": "",
+        "elements": [],
+        "initial": {
+          "header": [],
+          "contentType": "application/json",
+          "payloadMode": "all",
+          "payload": {},
+          "code": "",
+          "getPayload": "return {};",
+          "method": "-",
+          "url": ""
+        },
+        "update": {
+          "header": [],
+          "contentType": "application/json",
+          "payloadMode": "all",
+          "payload": {},
+          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Изменения сохранены']); setTimeout(()=>window.location.assign('/d/accounts'),450)} else {context.grafana.notifyError(['Ошибка','Проверьте данные, историю и статус аккаунта'])}",
+          "getPayload": "return {};",
+          "method": "DELETE",
+          "url": "http://localhost:18080/accounts/${account}",
+          "confirm": true
+        },
+        "confirmModal": {
+          "title": "Удаление аккаунта",
+          "body": "Удалить выбранный аккаунт без возможности восстановления?",
+          "confirm": "Удалить",
+          "cancel": "Отмена",
+          "elementDisplayMode": "modified",
+          "columns": {
+            "include": [
+              "name",
+              "oldValue",
+              "newValue"
+            ],
+            "name": "Поле",
+            "oldValue": "Было",
+            "newValue": "Стало"
+          }
+        }
+      }
+    }
+  ]
+}

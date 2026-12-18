@@ -1,0 +1,7 @@
+services:
+  backend:
+    environment:
+      MODEL_HOST: http://host.docker.internal:11434
+  pull:
+    environment:
+      OLLAMA_HOST: http://host.docker.internal:11434

@@ -1,0 +1,15 @@
+apiVersion: 1
+datasources:
+  - name: Antifraud
+    uid: antifraud
+    type: postgres
+    url: db:5432
+    user: grafana_reader
+    isDefault: true
+    editable: false
+    jsonData:
+      database: antifraud_test
+      sslmode: disable
+      postgresVersion: 1700
+    secureJsonData:
+      password: $READER_PASSWORD

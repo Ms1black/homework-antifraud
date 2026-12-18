@@ -1,0 +1,604 @@
+{
+  "uid": "card",
+  "title": "Карточка аккаунта",
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "Общая статистика",
+      "url": "/d/overview",
+      "icon": "dashboard"
+    },
+    {
+      "type": "link",
+      "title": "Управление аккаунтами",
+      "url": "/d/accounts",
+      "icon": "dashboard"
+    },
+    {
+      "type": "link",
+      "title": "Карточка аккаунта",
+      "url": "/d/card",
+      "icon": "dashboard"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "account",
+        "label": "Выбранный ID",
+        "type": "query",
+        "query": "SELECT id::text AS __text,id::text AS __value FROM accounts ORDER BY id DESC",
+        "datasource": {
+          "type": "postgres",
+          "uid": "antifraud"
+        },
+        "refresh": 1,
+        "sort": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Профиль • $account",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 6
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "antifraud"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "rawQuery": true,
+          "rawSql": "SELECT id,registered_at AS \"Регистрация\",email_domain AS \"Домен\",owner_country AS \"Страна\",current_plan AS \"Тариф\", status AS \"Статус\" FROM v_accounts WHERE id=CAST(${account:sqlstring} AS integer)",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 2,
+      "title": "Рейтинг доверия",
+      "type": "gauge",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 6
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "antifraud"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "rawQuery": true,
+          "rawSql": "SELECT trust_score AS \"Баллы\" FROM accounts WHERE id=CAST(${account:sqlstring} AS integer)",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 20,
+                "color": "orange"
+              },
+              {
+                "value": 40,
+                "color": "blue"
+              },
+              {
+                "value": 70,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "title": "Изменение рейтинга",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "antifraud"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "rawQuery": true,
+          "rawSql": "SELECT created_at AS time,score_after AS \"Рейтинг\" FROM events WHERE account_id=CAST(${account:sqlstring} AS integer) AND $__timeFilter(created_at) ORDER BY created_at,id",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "showPoints": "always",
+            "fillOpacity": 12
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "title": "История событий",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "antifraud"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "rawQuery": true,
+          "rawSql": "SELECT created_at AS \"Время\",account_id AS \"ID\",event_type AS \"Событие\",score_before AS \"До\",score_delta AS \"Баллы\",score_after AS \"После\" FROM events WHERE $__timeFilter(created_at) AND account_id=CAST(${account:sqlstring} AS integer) ORDER BY id DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 5,
+      "title": "Принятые меры",
+      "type": "table",
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "antifraud"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "rawQuery": true,
+          "rawSql": "SELECT created_at AS \"Время\",action_type AS \"Мера\",analyst AS \"Аналитик\",reason AS \"Причина\" FROM actions WHERE account_id=CAST(${account:sqlstring} AS integer) ORDER BY id DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "title": "Тестовое событие",
+      "type": "volkovlabs-form-panel",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 8,
+        "h": 11
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "sync": true,
+        "updateEnabled": "auto",
+        "layout": {
+          "variant": "single",
+          "orientation": "horizontal",
+          "padding": 10
+        },
+        "buttonGroup": {
+          "orientation": "center",
+          "size": "md"
+        },
+        "resetAction": {
+          "mode": "initial"
+        },
+        "reset": {
+          "variant": "hidden"
+        },
+        "saveDefault": {
+          "variant": "hidden"
+        },
+        "submit": {
+          "text": "Добавить",
+          "variant": "primary",
+          "icon": "check"
+        },
+        "elementValueChanged": "",
+        "elements": [
+          {
+            "id": "event_type",
+            "uid": "event_type",
+            "title": "Событие",
+            "labelWidth": 12,
+            "value": "",
+            "type": "select",
+            "options": [
+              {
+                "id": "email_verified",
+                "value": "email_verified",
+                "label": "Подтверждение почты +10"
+              },
+              {
+                "id": "normal_activity",
+                "value": "normal_activity",
+                "label": "Нормальная активность +5"
+              },
+              {
+                "id": "payment_success",
+                "value": "payment_success",
+                "label": "Успешная оплата +10"
+              },
+              {
+                "id": "country_changed",
+                "value": "country_changed",
+                "label": "Смена страны −10"
+              },
+              {
+                "id": "failed_logins",
+                "value": "failed_logins",
+                "label": "Ошибки входа −15"
+              },
+              {
+                "id": "suspicious_activity",
+                "value": "suspicious_activity",
+                "label": "Подозрительная активность −20"
+              },
+              {
+                "id": "spam",
+                "value": "spam",
+                "label": "Спам −25"
+              }
+            ]
+          }
+        ],
+        "initial": {
+          "header": [],
+          "contentType": "application/json",
+          "payloadMode": "all",
+          "payload": {},
+          "code": "",
+          "getPayload": "return {};",
+          "method": "-",
+          "url": ""
+        },
+        "update": {
+          "header": [],
+          "contentType": "application/json",
+          "payloadMode": "all",
+          "payload": {},
+          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Изменения сохранены']); setTimeout(()=>window.location.reload(),450)} else {context.grafana.notifyError(['Ошибка','Проверьте данные, историю и статус аккаунта'])}",
+          "getPayload": "return {};",
+          "method": "POST",
+          "url": "http://localhost:18080/accounts/${account}/events",
+          "confirm": false
+        },
+        "confirmModal": {
+          "title": "Удаление аккаунта",
+          "body": "Удалить выбранный аккаунт без возможности восстановления?",
+          "confirm": "Удалить",
+          "cancel": "Отмена",
+          "elementDisplayMode": "modified",
+          "columns": {
+            "include": [
+              "name",
+              "oldValue",
+              "newValue"
+            ],
+            "name": "Поле",
+            "oldValue": "Было",
+            "newValue": "Стало"
+          }
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Блокировка",
+      "type": "volkovlabs-form-panel",
+      "gridPos": {
+        "x": 8,
+        "y": 22,
+        "w": 8,
+        "h": 11
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "sync": true,
+        "updateEnabled": "auto",
+        "layout": {
+          "variant": "single",
+          "orientation": "horizontal",
+          "padding": 10
+        },
+        "buttonGroup": {
+          "orientation": "center",
+          "size": "md"
+        },
+        "resetAction": {
+          "mode": "initial"
+        },
+        "reset": {
+          "variant": "hidden"
+        },
+        "saveDefault": {
+          "variant": "hidden"
+        },
+        "submit": {
+          "text": "Заблокировать",
+          "variant": "primary",
+          "icon": "check"
+        },
+        "elementValueChanged": "",
+        "elements": [
+          {
+            "id": "analyst",
+            "uid": "analyst",
+            "title": "Аналитик",
+            "labelWidth": 12,
+            "value": "reviewer",
+            "type": "select",
+            "options": [
+              {
+                "id": "reviewer",
+                "value": "reviewer",
+                "label": "reviewer"
+              },
+              {
+                "id": "developer",
+                "value": "developer",
+                "label": "developer"
+              },
+              {
+                "id": "engineer",
+                "value": "engineer",
+                "label": "engineer"
+              }
+            ]
+          },
+          {
+            "id": "reason",
+            "uid": "reason",
+            "title": "Причина",
+            "labelWidth": 12,
+            "value": "",
+            "type": "string"
+          }
+        ],
+        "initial": {
+          "header": [],
+          "contentType": "application/json",
+          "payloadMode": "all",
+          "payload": {},
+          "code": "",
+          "getPayload": "return {};",
+          "method": "-",
+          "url": ""
+        },
+        "update": {
+          "header": [],
+          "contentType": "application/json",
+          "payloadMode": "all",
+          "payload": {},
+          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Изменения сохранены']); setTimeout(()=>window.location.reload(),450)} else {context.grafana.notifyError(['Ошибка','Проверьте данные, историю и статус аккаунта'])}",
+          "getPayload": "return {};",
+          "method": "POST",
+          "url": "http://localhost:18080/accounts/${account}/block",
+          "confirm": false
+        },
+        "confirmModal": {
+          "title": "Удаление аккаунта",
+          "body": "Удалить выбранный аккаунт без возможности восстановления?",
+          "confirm": "Удалить",
+          "cancel": "Отмена",
+          "elementDisplayMode": "modified",
+          "columns": {
+            "include": [
+              "name",
+              "oldValue",
+              "newValue"
+            ],
+            "name": "Поле",
+            "oldValue": "Было",
+            "newValue": "Стало"
+          }
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Разблокировка",
+      "type": "volkovlabs-form-panel",
+      "gridPos": {
+        "x": 16,
+        "y": 22,
+        "w": 8,
+        "h": 11
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "sync": true,
+        "updateEnabled": "auto",
+        "layout": {
+          "variant": "single",
+          "orientation": "horizontal",
+          "padding": 10
+        },
+        "buttonGroup": {
+          "orientation": "center",
+          "size": "md"
+        },
+        "resetAction": {
+          "mode": "initial"
+        },
+        "reset": {
+          "variant": "hidden"
+        },
+        "saveDefault": {
+          "variant": "hidden"
+        },
+        "submit": {
+          "text": "Разблокировать",
+          "variant": "primary",
+          "icon": "check"
+        },
+        "elementValueChanged": "",
+        "elements": [
+          {
+            "id": "analyst",
+            "uid": "analyst",
+            "title": "Аналитик",
+            "labelWidth": 12,
+            "value": "reviewer",
+            "type": "select",
+            "options": [
+              {
+                "id": "reviewer",
+                "value": "reviewer",
+                "label": "reviewer"
+              },
+              {
+                "id": "developer",
+                "value": "developer",
+                "label": "developer"
+              },
+              {
+                "id": "engineer",
+                "value": "engineer",
+                "label": "engineer"
+              }
+            ]
+          },
+          {
+            "id": "reason",
+            "uid": "reason",
+            "title": "Причина",
+            "labelWidth": 12,
+            "value": "",
+            "type": "string"
+          }
+        ],
+        "initial": {
+          "header": [],
+          "contentType": "application/json",
+          "payloadMode": "all",
+          "payload": {},
+          "code": "",
+          "getPayload": "return {};",
+          "method": "-",
+          "url": ""
+        },
+        "update": {
+          "header": [],
+          "contentType": "application/json",
+          "payloadMode": "all",
+          "payload": {},
+          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Изменения сохранены']); setTimeout(()=>window.location.reload(),450)} else {context.grafana.notifyError(['Ошибка','Проверьте данные, историю и статус аккаунта'])}",
+          "getPayload": "return {};",
+          "method": "POST",
+          "url": "http://localhost:18080/accounts/${account}/unblock",
+          "confirm": false
+        },
+        "confirmModal": {
+          "title": "Удаление аккаунта",
+          "body": "Удалить выбранный аккаунт без возможности восстановления?",
+          "confirm": "Удалить",
+          "cancel": "Отмена",
+          "elementDisplayMode": "modified",
+          "columns": {
+            "include": [
+              "name",
+              "oldValue",
+              "newValue"
+            ],
+            "name": "Поле",
+            "oldValue": "Было",
+            "newValue": "Стало"
+          }
+        }
+      }
+    }
+  ]
+}
