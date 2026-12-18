@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
+	"encoding/json"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 	"log"
@@ -34,6 +35,8 @@ var idle = setting("IDLE_SECONDS", 1800)
 type incoming struct {
 	User, Session, Kind, Key, Domain, Fingerprint string
 	Expiry                                        int64
+	IP, Country                                   string
+	VPN                                           *bool
 }
 
 func receive(c *gin.Context) {
@@ -48,10 +51,21 @@ func receive(c *gin.Context) {
 	}
 	ctx := c.Request.Context()
 	var id int64
-	var allowed bool
+	var allowed, regional bool
+	geo := map[string]any{"geo_mode": os.Getenv("GEO_MODE")}
+	if in.IP != "" {
+		geo["ip"] = in.IP
+	}
+	if in.Country != "" {
+		geo["country"] = in.Country
+	}
+	if in.VPN != nil {
+		geo["vpn"] = *in.VPN
+	}
+	meta, _ := json.Marshal(geo)
 	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		if in.Kind != "logout" {
-			tag, e := tx.Exec(ctx, "INSERT INTO accounts(openwebui_user_id,email_domain,registration_client) VALUES($1,$2,'openwebui') ON CONFLICT DO NOTHING", in.User, in.Domain)
+			tag, e := tx.Exec(ctx, "INSERT INTO accounts(openwebui_user_id,email_domain,registration_client,registration_ip,owner_country) VALUES($1,$2,'openwebui',NULLIF($3,'')::inet,NULLIF($4,'')) ON CONFLICT DO NOTHING", in.User, in.Domain, in.IP, in.Country)
 			if e != nil {
 				return e
 			}
@@ -59,7 +73,7 @@ func receive(c *gin.Context) {
 				if e = tx.QueryRow(ctx, "SELECT id FROM accounts WHERE openwebui_user_id=$1", in.User).Scan(&id); e != nil {
 					return e
 				}
-				if _, e = tx.Exec(ctx, "INSERT INTO events(account_id,event_type,score_before,score_after,external_event_id) VALUES($1,'registration',50,50,$2)", id, "signup:"+in.User); e != nil {
+				if _, e = tx.Exec(ctx, "INSERT INTO events(account_id,event_type,score_before,score_after,external_event_id,metadata) VALUES($1,'registration',50,50,$2,$3)", id, "signup:"+in.User, meta); e != nil {
 					return e
 				}
 			}
@@ -70,7 +84,13 @@ func receive(c *gin.Context) {
 		if e != nil {
 			return e
 		}
-		allowed = !blocked && s >= blockAt
+		var policy string
+		e = tx.QueryRow(ctx, `SELECT coalesce((SELECT policy FROM country_policy WHERE country=$1),'allow')`, in.Country).Scan(&policy)
+		if e != nil {
+			return e
+		}
+		regional = policy == "deny" || (in.Country == "" && os.Getenv("GEO_MODE") == "production")
+		allowed = !regional && !blocked && s >= blockAt
 		e = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM events WHERE external_event_id=$1)", in.Key).Scan(&duplicate)
 		if e != nil || duplicate {
 			return e
@@ -81,7 +101,7 @@ func receive(c *gin.Context) {
 			if e != nil {
 				return e
 			}
-			_, e = tx.Exec(ctx, "INSERT INTO events(account_id,session_id,event_type,score_before,score_after,external_event_id) VALUES($1,$2,'logout',$3,$3,$4)", id, sid, s, in.Key)
+			_, e = tx.Exec(ctx, "INSERT INTO events(account_id,session_id,event_type,score_before,score_after,external_event_id,metadata) VALUES($1,$2,'logout',$3,$3,$4,$5)", id, sid, s, in.Key, meta)
 			return e
 		}
 		// Count active authorizations before inserting this session, not browser tabs.
@@ -92,10 +112,10 @@ func receive(c *gin.Context) {
 		}
 		var sid int
 		var fresh bool
-		e = tx.QueryRow(ctx, `INSERT INTO sessions(account_id,external_session_id,started_at,device_id,client_type,last_seen_at,expires_at,messages_used)
- VALUES($1,$2,clock_timestamp(),$2,'openwebui',now(),least(to_timestamp($3),now()+$4::int*interval '1 second'),0)
+		e = tx.QueryRow(ctx, `INSERT INTO sessions(account_id,external_session_id,started_at,device_id,client_type,last_seen_at,expires_at,messages_used,ip_address,region,tunnel_enabled)
+ VALUES($1,$2,clock_timestamp(),$2,'openwebui',now(),least(to_timestamp($3),now()+$4::int*interval '1 second'),0,nullif($5,'')::inet,nullif($6,''),$7)
  ON CONFLICT(external_session_id) DO UPDATE SET last_seen_at=now(),expires_at=excluded.expires_at
- WHERE sessions.ended_at IS NULL AND sessions.account_id=$1 RETURNING id,(xmax=0)`, id, in.Session, in.Expiry, idle).Scan(&sid, &fresh)
+ WHERE sessions.ended_at IS NULL AND sessions.account_id=$1 RETURNING id,(xmax=0)`, id, in.Session, in.Expiry, idle, in.IP, in.Country, in.VPN).Scan(&sid, &fresh)
 		if e != nil {
 			return e
 		}
@@ -103,7 +123,7 @@ func receive(c *gin.Context) {
 			next := calculate(s, delta)
 			var eid int64
 			err := tx.QueryRow(ctx, `INSERT INTO events(account_id,session_id,event_type,external_event_id,score_before,score_after,message_hmac,metadata)
- VALUES($1,$2,$3,$4,$5,$6,nullif($7,''),jsonb_build_object('rules',$8::text[])) RETURNING id`, id, sid, kind, key, s, next, in.Fingerprint, flags).Scan(&eid)
+ VALUES($1,$2,$3,$4,$5,$6,nullif($7,''),jsonb_build_object('rules',$8::text[]) || $9::jsonb) RETURNING id`, id, sid, kind, key, s, next, in.Fingerprint, flags, meta).Scan(&eid)
 			if err != nil {
 				return err
 			}
@@ -120,6 +140,10 @@ func receive(c *gin.Context) {
 			if active == sessions {
 				delta = -10
 				flags = append(flags, "parallel_sessions")
+			}
+			if in.Kind == "login_success" && in.VPN != nil && *in.VPN && !blocked && !regional {
+				delta -= 5
+				flags = append(flags, "vpn")
 			}
 			key := "session:" + in.Session
 			if in.Kind == "registration" {
@@ -140,15 +164,44 @@ func receive(c *gin.Context) {
 			if e != nil {
 				return e
 			}
-			if first && !blocked {
+			if first && !blocked && !regional {
 				delta = 5
 				flags = append(flags, "first_login")
+			}
+			if in.Country != "" && !blocked && !regional {
+				var changed, rapid, parallel bool
+				e = tx.QueryRow(ctx, `WITH prev AS (
+ SELECT metadata->>'country' AS country,created_at FROM events
+ WHERE account_id=$1 AND event_type IN ('registration','login_success','message_sent')
+ AND metadata ? 'country' ORDER BY id DESC LIMIT 1)
+ SELECT country<>$2,created_at>now()-interval '5 minutes',
+ EXISTS(SELECT FROM active_sessions a JOIN sessions t ON t.id=a.id
+ WHERE a.account_id=$1 AND a.id<>$3 AND t.region<>$2 AND t.external_session_id IS NOT NULL)
+ FROM prev`, id, in.Country, sid).Scan(&changed, &rapid, &parallel)
+				if e != nil && e != pgx.ErrNoRows {
+					return e
+				}
+				if changed {
+					delta -= 10
+					flags = append(flags, "country_changed")
+					if rapid {
+						delta -= 15
+						flags = append(flags, "rapid_country")
+					}
+					if parallel {
+						delta -= 20
+						flags = append(flags, "parallel_countries")
+					}
+				}
 			}
 		case "message_sent":
 			if len(in.Fingerprint) != 64 {
 				return invalid
 			}
-			if blocked {
+			if regional {
+				flags = append(flags, "region_denied")
+			}
+			if blocked || regional {
 				in.Kind = "message_denied"
 				break
 			}
@@ -176,12 +229,15 @@ func receive(c *gin.Context) {
 		default:
 			return invalid
 		}
+		if policy == "review" {
+			flags = append(flags, "country_review")
+		}
 		if in.Kind != "registration" {
 			if e = apply(in.Kind, in.Key, delta, flags); e != nil {
 				return e
 			}
 		}
-		allowed = !blocked
+		allowed = !blocked && !regional
 		_, e = tx.Exec(ctx, `UPDATE accounts SET trust_score=$2,monitoring=$3,blocked_at=CASE WHEN $4 THEN coalesce(blocked_at,clock_timestamp()) END WHERE id=$1`, id, s, s < normalAt, blocked)
 		return e
 	})
@@ -197,5 +253,5 @@ func receive(c *gin.Context) {
 		tickets.Store(token, id)
 		time.AfterFunc(time.Minute, func() { tickets.Delete(token) })
 	}
-	c.JSON(200, gin.H{"allowed": allowed, "ticket": token})
+	c.JSON(200, gin.H{"regional": regional, "allowed": allowed, "ticket": token})
 }

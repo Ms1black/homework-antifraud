@@ -1,0 +1,109 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram name="Архитектура и блокировка" id="flow">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1700" pageHeight="1110" guides="1" connect="1" arrows="1" fold="1" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Антифрод   /   Путь сообщения и решение о доступе" parent="1" vertex="1" style="text;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=28;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="55" y="22" width="1570" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="user" value="Пользователь&#10;Браузер" parent="1" vertex="1" style="rounded=1;arcSize=9;strokeColor=#50535B;strokeWidth=1.5;fillColor=#F6F7F9;fontSize=18;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=6;;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="60" y="125" width="275" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="chat" value="Open WebUI  ·  :3000&#10;Проверяет вход и вычисляет&#10;HMAC сообщения" parent="1" vertex="1" style="rounded=1;arcSize=9;strokeColor=#50535B;strokeWidth=1.5;fillColor=#DCEBFA;fontSize=18;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=6;;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="515" y="113" width="340" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="webdb" value="PostgreSQL  ·  openwebui&#10;Профили и чаты" parent="1" vertex="1" style="shape=cylinder3;boundedLbl=1;size=15;strokeColor=#50535B;strokeWidth=1.5;fillColor=#E7EDF6;fontSize=18;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=6;;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="1220" y="105" width="390" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="сообщение" parent="1" edge="1" source="user" target="chat" style="edgeStyle=none;rounded=1;orthogonalLoop=1;html=0;strokeColor=#50535B;strokeWidth=1.5;labelBackgroundColor=#FFFFFF;fontColor=#353640;fontFamily=Arial;fontSize=17;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="сохраняет историю" parent="1" edge="1" source="chat" target="webdb" style="edgeStyle=none;rounded=1;orthogonalLoop=1;html=0;strokeColor=#50535B;strokeWidth=1.5;labelBackgroundColor=#FFFFFF;fontColor=#353640;fontFamily=Arial;fontSize=17;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rules" value="Go  ·  POST /internal/events&#10;Проверяет дубликаты, сессии,&#10;частоту и повторы" parent="1" vertex="1" style="rounded=1;arcSize=9;strokeColor=#50535B;strokeWidth=1.5;fillColor=#DDF1E9;fontSize=18;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=6;;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="515" y="335" width="340" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="ID, событие и отпечаток" parent="1" edge="1" source="chat" target="rules" style="edgeStyle=none;rounded=1;orthogonalLoop=1;html=0;strokeColor=#50535B;strokeWidth=1.5;labelBackgroundColor=#FFFFFF;fontColor=#353640;fontFamily=Arial;fontSize=17;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="db" value="PostgreSQL  ·  antifraud_test&#10;SELECT FOR UPDATE&#10;Рейтинг, события, меры, проверки" parent="1" vertex="1" style="shape=cylinder3;boundedLbl=1;size=15;strokeColor=#50535B;strokeWidth=1.5;fillColor=#E7EDF6;fontSize=18;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=6;;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="1220" y="315" width="390" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="транзакция и COMMIT" parent="1" edge="1" source="rules" target="db" style="edgeStyle=none;rounded=1;orthogonalLoop=1;html=0;strokeColor=#50535B;strokeWidth=1.5;labelBackgroundColor=#FFFFFF;fontColor=#353640;fontFamily=Arial;fontSize=17;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="decision" value="Доступ&#10;разрешён?" parent="1" vertex="1" style="rhombus;strokeColor=#50535B;strokeWidth=1.5;fillColor=#FFF2D6;fontSize=18;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=6;;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="550" y="546" width="270" height="156" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" value="решение" parent="1" edge="1" source="rules" target="decision" style="edgeStyle=none;rounded=1;orthogonalLoop=1;html=0;strokeColor=#50535B;strokeWidth=1.5;labelBackgroundColor=#FFFFFF;fontColor=#353640;fontFamily=Arial;fontSize=17;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="deny" value="HTTP 403 в чате&#10;Доступ временно ограничен&#10;в связи с подозрительной&#10;активностью аккаунта" parent="1" vertex="1" style="rounded=1;arcSize=9;strokeColor=#50535B;strokeWidth=1.5;fillColor=#FCE4E3;fontSize=18;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=6;;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="40" y="548" width="350" height="152" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" value="нет" parent="1" edge="1" source="decision" target="deny" style="edgeStyle=none;rounded=1;orthogonalLoop=1;html=0;strokeColor=#AE4040;strokeWidth=1.5;labelBackgroundColor=#FFFFFF;fontColor=#353640;fontFamily=Arial;fontSize=17;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gateway" value="Шлюз Go  ·  :8081/api/chat&#10;Проверяет одноразовый билет&#10;и актуальную блокировку" parent="1" vertex="1" style="rounded=1;arcSize=9;strokeColor=#50535B;strokeWidth=1.5;fillColor=#DDF1E9;fontSize=18;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=6;;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="515" y="812" width="340" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="e17" value="да  ·  WebUI передаёт текст и билет" parent="1" edge="1" source="decision" target="gateway" style="edgeStyle=none;rounded=1;orthogonalLoop=1;html=0;strokeColor=#087568;strokeWidth=1.5;labelBackgroundColor=#FFFFFF;fontColor=#353640;fontFamily=Arial;fontSize=17;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ollama" value="Ollama  ·  :11434&#10;Qwen3 1.7B&#10;Потоковый ответ" parent="1" vertex="1" style="rounded=1;arcSize=9;strokeColor=#50535B;strokeWidth=1.5;fillColor=#DCEBFA;fontSize=18;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=6;;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="60" y="812" width="275" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="e19" value="генерация" parent="1" edge="1" source="gateway" target="ollama" style="edgeStyle=none;rounded=1;orthogonalLoop=1;html=0;strokeColor=#50535B;strokeWidth=1.5;labelBackgroundColor=#FFFFFF;fontColor=#353640;fontFamily=Arial;fontSize=17;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="graf" value="Аналитик  ·  Grafana :3001&#10;Таблицы, графики и Business Forms" parent="1" vertex="1" style="rounded=1;arcSize=9;strokeColor=#50535B;strokeWidth=1.5;fillColor=#DCEBFA;fontSize=18;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=6;;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="1220" y="812" width="390" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="manage" value="Go  ·  /manage&#10;Проверка сессии Grafana&#10;CRUD проверок и блокировки" parent="1" vertex="1" style="rounded=1;arcSize=9;strokeColor=#50535B;strokeWidth=1.5;fillColor=#DDF1E9;fontSize=18;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=6;;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="1010" y="560" width="335" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="e22" value="формы" parent="1" edge="1" source="graf" target="manage" style="edgeStyle=none;rounded=1;orthogonalLoop=1;html=0;strokeColor=#50535B;strokeWidth=1.5;labelBackgroundColor=#FFFFFF;fontColor=#353640;fontFamily=Arial;fontSize=17;exitX=0.18;exitY=0;exitPerimeter=0;entryX=0.84;entryY=1;entryPerimeter=0;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1290" y="748" />
+              <mxPoint x="1291" y="748" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e23" value="запись" parent="1" edge="1" source="manage" target="db" style="edgeStyle=none;rounded=1;orthogonalLoop=1;html=0;strokeColor=#50535B;strokeWidth=1.5;labelBackgroundColor=#FFFFFF;fontColor=#353640;fontFamily=Arial;fontSize=17;exitX=0.83;exitY=0;exitPerimeter=0;entryX=0.17;entryY=1;entryPerimeter=0;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e24" value="SELECT" parent="1" edge="1" source="graf" target="db" style="edgeStyle=none;rounded=1;orthogonalLoop=1;html=0;strokeColor=#50535B;strokeWidth=1.5;labelBackgroundColor=#FFFFFF;fontColor=#353640;fontFamily=Arial;fontSize=17;exitX=0.83;exitY=0;exitPerimeter=0;entryX=0.83;entryY=1;entryPerimeter=0;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="foot" value="Зелёные блоки — обработчики одного Go-сервиса. Обе базы обслуживает один PostgreSQL. В базовом режиме Ollama доступна только во внутренней сети. Ответ возвращается через шлюз и Open WebUI. Если проверка недоступна, WebUI возвращает 503." parent="1" vertex="1" style="text;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=18;fontFamily=Arial;fontColor=#303239;">
+          <mxGeometry x="55" y="979" width="1595" height="104" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

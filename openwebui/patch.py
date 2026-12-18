@@ -12,7 +12,7 @@ def insert(file, needle, code):
 insert("utils/auth", "        EVENTS.AUTH_LOGGED_IN,\n        actor=user,\n        subject_id=user.id,\n        subject_type='user',\n        source=source,\n        data={'auth_method': source},\n    )", """    from integration import signed_in
     await signed_in(request, user, token)""")
 insert("routers/auths", "        data = decode_token(token)\n        if data and data.get('id'):", """            from integration import signed_out
-            await signed_out(data)""")
+            await signed_out(request, data)""")
 insert("main", """async def chat_completion(
     request: Request,
     form_data: dict,

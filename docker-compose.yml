@@ -44,6 +44,7 @@ services:
       PGPASSWORD: ${APP_PASSWORD:?}
       PGSSLMODE: disable
       INTERNAL_KEY: ${INTERNAL_KEY:?}
+      GEO_MODE: ${GEO_MODE:-local}
       MESSAGE_LIMIT: ${MESSAGE_LIMIT:-10}
       REPEAT_LIMIT: ${REPEAT_LIMIT:-5}
       SESSION_LIMIT: ${SESSION_LIMIT:-3}
@@ -98,6 +99,8 @@ services:
       WEBUI_ADMIN_EMAIL: admin@example.org
       WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD:?}
       INTERNAL_KEY: ${INTERNAL_KEY:?}
+      GEO_MODE: ${GEO_MODE:-local}
+      GEO_PROXY_KEY: ${GEO_PROXY_KEY:-}
       MESSAGE_KEY: ${MESSAGE_KEY:?}
       ENABLE_PERSISTENT_CONFIG: 'false'
       ENABLE_SIGNUP: 'true'

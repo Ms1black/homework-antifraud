@@ -120,7 +120,7 @@
   "panels": [
     {
       "id": 1,
-      "title": "Аккаунты • нажмите ID для перехода в карточку",
+      "title": "Аккаунты",
       "type": "table",
       "gridPos": {
         "x": 0,
@@ -320,7 +320,7 @@
     },
     {
       "id": 3,
-      "title": "Редактирование • $account",
+      "title": "Редактирование № $account",
       "type": "volkovlabs-form-panel",
       "gridPos": {
         "x": 8,
@@ -470,7 +470,7 @@
     },
     {
       "id": 4,
-      "title": "Удаление • $account",
+      "title": "Удаление № $account",
       "type": "volkovlabs-form-panel",
       "gridPos": {
         "x": 16,

@@ -1,6 +1,6 @@
 {
   "uid": "reviews",
-  "title": "Проверки аналитика",
+  "title": "Проверки",
   "schemaVersion": 41,
   "time": {
     "from": "now-30d",
@@ -18,21 +18,15 @@
       "url": "/d/users",
       "type": "link",
       "icon": "dashboard"
-    },
-    {
-      "title": "Проверки аналитика",
-      "url": "/d/reviews",
-      "type": "link",
-      "icon": "dashboard"
     }
   ],
   "templating": {
     "list": [
       {
         "name": "review",
-        "label": "Номер проверки",
+        "label": "Открытая проверка",
         "type": "query",
-        "query": "SELECT id::text AS __text,id::text AS __value FROM reviews ORDER BY id DESC",
+        "query": "SELECT id::text AS __text,id::text AS __value FROM reviews WHERE closed_at IS NULL ORDER BY id DESC",
         "datasource": {
           "type": "postgres",
           "uid": "antifraud"
@@ -45,13 +39,13 @@
   "panels": [
     {
       "id": 1,
-      "title": "Проверки • выберите номер для работы",
+      "title": "Проверки",
       "type": "table",
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 12
+        "h": 8
       },
       "datasource": {
         "type": "postgres",
@@ -65,43 +59,178 @@
             "uid": "antifraud"
           },
           "rawQuery": true,
-          "rawSql": "SELECT r.id AS \"ID\",account_id AS \"Аккаунт\",analyst AS \"Аналитик\",opened_at AS \"Открыта\",closed_at AS \"Закрыта\",outcome AS \"Заключение\" FROM reviews r ORDER BY id DESC",
+          "rawSql": "SELECT CASE WHEN closed_at IS NULL THEN r.id END AS \"Открыть\",r.id AS \"Номер\",account_id AS \"Аккаунт\",CASE WHEN closed_at IS NULL THEN 'Открыта' ELSE 'Закрыта' END AS \"Статус\",CASE analyst::text WHEN 'reviewer' THEN 'Алла Озёрная' WHEN 'developer' THEN 'Ирина Лесная' WHEN 'engineer' THEN 'Антон Луговой' ELSE analyst::text END AS \"Аналитик\",opened_at AS \"Создана\",outcome AS \"Заключение\",closed_at AS \"Закрыта\" FROM reviews r ORDER BY closed_at IS NULL DESC,id DESC",
           "format": "table"
         }
       ],
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "noValue": "—",
+          "custom": {
+            "align": "left",
+            "minWidth": 65
+          }
+        },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "ID"
+              "options": "Открыть"
             },
             "properties": [
               {
                 "id": "links",
                 "value": [
                   {
-                    "title": "Открыть",
+                    "title": "Выбрать проверку",
                     "url": "/d/reviews?var-review=${__value.raw}"
                   }
                 ]
+              },
+              {
+                "id": "custom.width",
+                "value": 96
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^[0-9]+$",
+                      "result": {
+                        "text": "Выбрать",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Аккаунт"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть профиль",
+                    "url": "/d/users?var-source=Все&var-account=${__value.raw}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 94
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Статус"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Открыта": {
+                        "text": "Открыта",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "Закрыта": {
+                        "text": "Закрыта",
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Номер"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 84
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Аналитик"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 155
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Создана"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 164
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Закрыта"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 164
               }
             ]
           }
         ]
       },
-      "options": {}
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     },
     {
       "id": 2,
-      "title": "Новая проверка",
+      "title": "Начать проверку",
       "type": "volkovlabs-form-panel",
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 8,
         "w": 12,
-        "h": 10
+        "h": 9
       },
       "targets": [],
       "fieldConfig": {
@@ -142,30 +271,30 @@
             "uid": "account_id",
             "type": "number",
             "value": "",
-            "labelWidth": 12
+            "labelWidth": 14
           },
           {
             "id": "analyst",
             "uid": "analyst",
             "title": "Аналитик",
-            "labelWidth": 12,
+            "labelWidth": 14,
             "value": "reviewer",
             "type": "select",
             "options": [
               {
                 "id": "reviewer",
                 "value": "reviewer",
-                "label": "reviewer"
+                "label": "Алла Озёрная"
               },
               {
                 "id": "developer",
                 "value": "developer",
-                "label": "developer"
+                "label": "Ирина Лесная"
               },
               {
                 "id": "engineer",
                 "value": "engineer",
-                "label": "engineer"
+                "label": "Антон Луговой"
               }
             ]
           },
@@ -175,7 +304,7 @@
             "uid": "outcome",
             "type": "string",
             "value": "",
-            "labelWidth": 12
+            "labelWidth": 14
           }
         ],
         "initial": {
@@ -193,40 +322,23 @@
           "contentType": "application/json",
           "payloadMode": "all",
           "payload": {},
-          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Изменения сохранены']); setTimeout(()=>window.location.assign('/d/reviews'),450)} else {context.grafana.notifyError(['Ошибка','Проверьте данные, историю и статус аккаунта'])}",
+          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Проверка создана']); setTimeout(()=>window.location.assign('/d/reviews'),450)} else {context.grafana.notifyError(['Не удалось сохранить', ({400:'Заполните обязательные поля',401:'Войдите в Grafana заново',404:'Запись закрыта или не найдена',409:'Проверьте выбранный аккаунт и его статус'})[r?.status] || 'Проверьте соединение с сервером'])}",
           "getPayload": "return {};",
           "method": "POST",
           "url": "http://localhost:3001/manage/reviews",
           "confirm": false
-        },
-        "confirmModal": {
-          "title": "Удаление проверки",
-          "body": "Удалить ошибочно созданную проверку?",
-          "confirm": "Удалить",
-          "cancel": "Отмена",
-          "elementDisplayMode": "modified",
-          "columns": {
-            "include": [
-              "name",
-              "oldValue",
-              "newValue"
-            ],
-            "name": "Поле",
-            "oldValue": "Было",
-            "newValue": "Стало"
-          }
         }
       }
     },
     {
       "id": 3,
-      "title": "Изменить • $review",
+      "title": "Заключение по проверке № $review",
       "type": "volkovlabs-form-panel",
       "gridPos": {
         "x": 12,
-        "y": 12,
+        "y": 8,
         "w": 12,
-        "h": 10
+        "h": 9
       },
       "targets": [],
       "fieldConfig": {
@@ -267,7 +379,7 @@
             "uid": "outcome",
             "type": "string",
             "value": "",
-            "labelWidth": 12
+            "labelWidth": 14
           }
         ],
         "initial": {
@@ -285,123 +397,23 @@
           "contentType": "application/json",
           "payloadMode": "all",
           "payload": {},
-          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Изменения сохранены']); setTimeout(()=>window.location.reload(),450)} else {context.grafana.notifyError(['Ошибка','Проверьте данные, историю и статус аккаунта'])}",
+          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Заключение сохранено']); setTimeout(()=>window.location.reload(),450)} else {context.grafana.notifyError(['Не удалось сохранить', ({400:'Заполните обязательные поля',401:'Войдите в Grafana заново',404:'Запись закрыта или не найдена',409:'Проверьте выбранный аккаунт и его статус'})[r?.status] || 'Проверьте соединение с сервером'])}",
           "getPayload": "return {};",
           "method": "PUT",
           "url": "http://localhost:3001/manage/reviews/${review}",
           "confirm": false
-        },
-        "confirmModal": {
-          "title": "Удаление проверки",
-          "body": "Удалить ошибочно созданную проверку?",
-          "confirm": "Удалить",
-          "cancel": "Отмена",
-          "elementDisplayMode": "modified",
-          "columns": {
-            "include": [
-              "name",
-              "oldValue",
-              "newValue"
-            ],
-            "name": "Поле",
-            "oldValue": "Было",
-            "newValue": "Стало"
-          }
-        }
-      }
-    },
-    {
-      "id": 4,
-      "title": "Удалить открытую проверку • $review",
-      "type": "volkovlabs-form-panel",
-      "gridPos": {
-        "x": 12,
-        "y": 22,
-        "w": 12,
-        "h": 10
-      },
-      "targets": [],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "options": {
-        "sync": true,
-        "updateEnabled": "auto",
-        "layout": {
-          "variant": "none",
-          "orientation": "horizontal",
-          "padding": 10
-        },
-        "buttonGroup": {
-          "orientation": "center",
-          "size": "md"
-        },
-        "resetAction": {
-          "mode": "initial"
-        },
-        "reset": {
-          "variant": "hidden"
-        },
-        "saveDefault": {
-          "variant": "hidden"
-        },
-        "submit": {
-          "text": "Удалить",
-          "variant": "destructive",
-          "icon": "check"
-        },
-        "elementValueChanged": "",
-        "elements": [],
-        "initial": {
-          "header": [],
-          "contentType": "application/json",
-          "payloadMode": "all",
-          "payload": {},
-          "code": "",
-          "getPayload": "return {};",
-          "method": "-",
-          "url": ""
-        },
-        "update": {
-          "header": [],
-          "contentType": "application/json",
-          "payloadMode": "all",
-          "payload": {},
-          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Изменения сохранены']); setTimeout(()=>window.location.assign('/d/reviews'),450)} else {context.grafana.notifyError(['Ошибка','Проверьте данные, историю и статус аккаунта'])}",
-          "getPayload": "return {};",
-          "method": "DELETE",
-          "url": "http://localhost:3001/manage/reviews/${review}",
-          "confirm": true
-        },
-        "confirmModal": {
-          "title": "Удаление проверки",
-          "body": "Удалить ошибочно созданную проверку?",
-          "confirm": "Удалить",
-          "cancel": "Отмена",
-          "elementDisplayMode": "modified",
-          "columns": {
-            "include": [
-              "name",
-              "oldValue",
-              "newValue"
-            ],
-            "name": "Поле",
-            "oldValue": "Было",
-            "newValue": "Стало"
-          }
         }
       }
     },
     {
       "id": 5,
-      "title": "Закрыть • $review",
+      "title": "Закрытие проверки № $review",
       "type": "volkovlabs-form-panel",
       "gridPos": {
         "x": 0,
-        "y": 22,
-        "w": 12,
-        "h": 10
+        "y": 17,
+        "w": 24,
+        "h": 6
       },
       "targets": [],
       "fieldConfig": {
@@ -442,7 +454,7 @@
             "uid": "outcome",
             "type": "string",
             "value": "",
-            "labelWidth": 12
+            "labelWidth": 14
           }
         ],
         "initial": {
@@ -460,30 +472,273 @@
           "contentType": "application/json",
           "payloadMode": "all",
           "payload": {},
-          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Изменения сохранены']); setTimeout(()=>window.location.reload(),450)} else {context.grafana.notifyError(['Ошибка','Проверьте данные, историю и статус аккаунта'])}",
+          "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Проверка закрыта']); setTimeout(()=>window.location.assign('/d/reviews'),450)} else {context.grafana.notifyError(['Не удалось сохранить', ({400:'Заполните обязательные поля',401:'Войдите в Grafana заново',404:'Запись закрыта или не найдена',409:'Проверьте выбранный аккаунт и его статус'})[r?.status] || 'Проверьте соединение с сервером'])}",
           "getPayload": "return {};",
           "method": "POST",
           "url": "http://localhost:3001/manage/reviews/${review}",
           "confirm": false
-        },
-        "confirmModal": {
-          "title": "Удаление проверки",
-          "body": "Удалить ошибочно созданную проверку?",
-          "confirm": "Удалить",
-          "cancel": "Отмена",
-          "elementDisplayMode": "modified",
-          "columns": {
-            "include": [
-              "name",
-              "oldValue",
-              "newValue"
-            ],
-            "name": "Поле",
-            "oldValue": "Было",
-            "newValue": "Стало"
-          }
         }
       }
+    },
+    {
+      "id": 61,
+      "type": "row",
+      "title": "Доступ по странам",
+      "collapsed": true,
+      "targets": [],
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 62,
+          "title": "Правила по странам",
+          "type": "table",
+          "gridPos": {
+            "x": 0,
+            "y": 34,
+            "w": 12,
+            "h": 10
+          },
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "postgres",
+                "uid": "antifraud"
+              },
+              "rawQuery": true,
+              "rawSql": "SELECT country AS \"Страна\",CASE policy WHEN 'allow' THEN 'Разрешить' WHEN 'review' THEN 'Отметить для проверки' ELSE 'Запретить' END AS \"Действие\",reason AS \"Причина\",updated_at AS \"Изменено\" FROM country_policy ORDER BY updated_at DESC",
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "—"
+            },
+            "overrides": []
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          }
+        },
+        {
+          "id": 63,
+          "title": "Изменить правило",
+          "type": "volkovlabs-form-panel",
+          "gridPos": {
+            "x": 12,
+            "y": 34,
+            "w": 12,
+            "h": 10
+          },
+          "targets": [],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "sync": true,
+            "updateEnabled": "auto",
+            "layout": {
+              "variant": "single",
+              "orientation": "horizontal",
+              "padding": 10
+            },
+            "buttonGroup": {
+              "orientation": "center",
+              "size": "md"
+            },
+            "resetAction": {
+              "mode": "initial"
+            },
+            "reset": {
+              "variant": "hidden"
+            },
+            "saveDefault": {
+              "variant": "hidden"
+            },
+            "submit": {
+              "text": "Применить правило",
+              "variant": "primary",
+              "icon": "check"
+            },
+            "elementValueChanged": "",
+            "elements": [
+              {
+                "id": "country",
+                "title": "Код страны",
+                "uid": "country",
+                "type": "string",
+                "value": "",
+                "labelWidth": 14
+              },
+              {
+                "id": "policy",
+                "uid": "policy",
+                "title": "Доступ",
+                "labelWidth": 14,
+                "value": "allow",
+                "type": "select",
+                "options": [
+                  {
+                    "id": "allow",
+                    "value": "allow",
+                    "label": "Разрешить"
+                  },
+                  {
+                    "id": "review",
+                    "value": "review",
+                    "label": "Отметить для проверки"
+                  },
+                  {
+                    "id": "deny",
+                    "value": "deny",
+                    "label": "Запретить"
+                  }
+                ]
+              },
+              {
+                "id": "reason",
+                "title": "Причина",
+                "uid": "reason",
+                "type": "string",
+                "value": "",
+                "labelWidth": 14
+              }
+            ],
+            "initial": {
+              "header": [],
+              "contentType": "application/json",
+              "payloadMode": "all",
+              "payload": {},
+              "code": "",
+              "getPayload": "return {};",
+              "method": "-",
+              "url": ""
+            },
+            "update": {
+              "header": [],
+              "contentType": "application/json",
+              "payloadMode": "all",
+              "payload": {},
+              "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Правило сохранено']); context.grafana.refresh()} else {context.grafana.notifyError(['Не удалось сохранить', ({400:'Заполните обязательные поля',401:'Войдите в Grafana заново',404:'Запись закрыта или не найдена',409:'Проверьте выбранный аккаунт и его статус'})[r?.status] || 'Проверьте соединение с сервером'])}",
+              "getPayload": "return {};",
+              "method": "PUT",
+              "url": "/manage/countries",
+              "confirm": true
+            }
+          },
+          "description": "Укажите код из двух букв. По умолчанию доступ разрешён. Запрет действует для всех запросов из региона."
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "type": "row",
+      "title": "Удаление ошибочной записи",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": true,
+      "targets": [],
+      "panels": [
+        {
+          "id": 4,
+          "title": "Удаление проверки № $review",
+          "type": "volkovlabs-form-panel",
+          "gridPos": {
+            "x": 0,
+            "y": 27,
+            "w": 24,
+            "h": 7
+          },
+          "targets": [],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "sync": true,
+            "updateEnabled": "auto",
+            "layout": {
+              "variant": "none",
+              "orientation": "horizontal",
+              "padding": 10
+            },
+            "buttonGroup": {
+              "orientation": "center",
+              "size": "md"
+            },
+            "resetAction": {
+              "mode": "initial"
+            },
+            "reset": {
+              "variant": "hidden"
+            },
+            "saveDefault": {
+              "variant": "hidden"
+            },
+            "submit": {
+              "text": "Удалить",
+              "variant": "destructive",
+              "icon": "trash-alt"
+            },
+            "elementValueChanged": "",
+            "elements": [],
+            "initial": {
+              "header": [],
+              "contentType": "application/json",
+              "payloadMode": "all",
+              "payload": {},
+              "code": "",
+              "getPayload": "return {};",
+              "method": "-",
+              "url": ""
+            },
+            "update": {
+              "header": [],
+              "contentType": "application/json",
+              "payloadMode": "all",
+              "payload": {},
+              "code": "const r=context.panel.response; if(r && r.ok){context.grafana.notifySuccess(['Готово','Проверка удалена']); setTimeout(()=>window.location.assign('/d/reviews'),450)} else {context.grafana.notifyError(['Не удалось сохранить', ({400:'Заполните обязательные поля',401:'Войдите в Grafana заново',404:'Запись закрыта или не найдена',409:'Проверьте выбранный аккаунт и его статус'})[r?.status] || 'Проверьте соединение с сервером'])}",
+              "getPayload": "return {};",
+              "method": "DELETE",
+              "url": "http://localhost:3001/manage/reviews/${review}",
+              "confirm": true
+            },
+            "confirmModal": {
+              "title": "Удаление проверки",
+              "body": "Удалить выбранную открытую проверку? Восстановить её будет нельзя.",
+              "confirm": "Удалить",
+              "cancel": "Отмена",
+              "elementDisplayMode": "modified",
+              "columns": {
+                "include": [
+                  "name",
+                  "oldValue",
+                  "newValue"
+                ],
+                "name": "Поле",
+                "oldValue": "Было",
+                "newValue": "Стало"
+              }
+            }
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "version": 1
 }

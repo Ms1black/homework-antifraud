@@ -14,10 +14,12 @@ def post(path, body):
         return json.load(r)
 
 post("login",{"user":"admin","password":pw})
-params=dict(account="110",source="Все",state="Все",search="*",score="101",amount="-1")
+params=dict(account="110",source="Все",state="Все",search="",score="",amount="")
 for file in Path("grafana/live").glob("*.json"):
     count=0
-    for panel in json.loads(file.read_text(encoding="utf-8-sig"))["panels"]:
+    panels=json.loads(file.read_text(encoding="utf-8-sig"))["panels"]
+    for panel in panels:
+        panels.extend(panel.get("panels", []))
         for target in panel["targets"]:
             target["rawSql"]=re.sub(r"\$\{(\w+):sqlstring\}",lambda m:"'"+params[m[1]]+"'",target["rawSql"])
             result=post("api/ds/query",{"queries":[target],"from":"now-30d","to":"now"})

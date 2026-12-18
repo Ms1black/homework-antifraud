@@ -106,6 +106,7 @@ func main() {
 	for _, path := range []string{"events", "block", "unblock"} {
 		r.POST("/accounts/:id/"+path, write)
 	}
+	r.PUT("/countries", countryPolicy)
 	r.GET("/reviews", review)
 	r.GET("/reviews/:id", review)
 	r.POST("/reviews", review)

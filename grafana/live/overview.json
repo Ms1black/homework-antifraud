@@ -3,16 +3,10 @@
   "title": "Обзор",
   "schemaVersion": 41,
   "time": {
-    "from": "now-30d",
+    "from": "now-24h",
     "to": "now"
   },
   "links": [
-    {
-      "title": "Обзор",
-      "url": "/d/overview",
-      "type": "link",
-      "icon": "dashboard"
-    },
     {
       "title": "Пользователи",
       "url": "/d/users",
@@ -20,7 +14,7 @@
       "icon": "dashboard"
     },
     {
-      "title": "Проверки аналитика",
+      "title": "Проверки",
       "url": "/d/reviews",
       "type": "link",
       "icon": "dashboard"
@@ -31,7 +25,7 @@
       {
         "type": "custom",
         "name": "source",
-        "label": "Источник",
+        "label": "Аккаунты",
         "query": "Open WebUI,Все",
         "current": {
           "text": "Open WebUI",
@@ -43,13 +37,13 @@
   "panels": [
     {
       "id": 1,
-      "title": "Аккаунты",
+      "title": "",
       "type": "stat",
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 6,
-        "h": 4
+        "w": 24,
+        "h": 3
       },
       "datasource": {
         "type": "postgres",
@@ -63,163 +57,135 @@
             "uid": "antifraud"
           },
           "rawQuery": true,
-          "rawSql": "SELECT count(*) FROM v_accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL)",
+          "rawSql": "WITH users AS (\n SELECT id,status FROM v_accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL)\n)\nSELECT count(*) AS \"Аккаунты\",\n (SELECT count(*) FROM active_sessions s JOIN users u ON u.id=s.account_id) AS \"Сессии\",\n count(*) FILTER(WHERE status='Подозрительный') AS \"Подозрительные\",\n count(*) FILTER(WHERE status='Заблокированный') AS \"Блокировки\"\nFROM users",
           "format": "table"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
+          "decimals": 0
         },
-        "overrides": []
-      },
-      "options": {}
-    },
-    {
-      "id": 2,
-      "title": "Заблокированы",
-      "type": "stat",
-      "gridPos": {
-        "x": 6,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "postgres",
-        "uid": "antifraud"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "postgres",
-            "uid": "antifraud"
-          },
-          "rawQuery": true,
-          "rawSql": "SELECT count(*) FILTER(WHERE blocked_at IS NOT NULL) FROM v_accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL)",
-          "format": "table"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "red"
-          }
-        },
-        "overrides": []
-      },
-      "options": {}
-    },
-    {
-      "id": 3,
-      "title": "Активные сессии",
-      "type": "stat",
-      "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "postgres",
-        "uid": "antifraud"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "postgres",
-            "uid": "antifraud"
-          },
-          "rawQuery": true,
-          "rawSql": "SELECT count(*) FROM active_sessions",
-          "format": "table"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "orange"
-          }
-        },
-        "overrides": []
-      },
-      "options": {}
-    },
-    {
-      "id": 4,
-      "title": "Средний рейтинг",
-      "type": "stat",
-      "gridPos": {
-        "x": 18,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "postgres",
-        "uid": "antifraud"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "postgres",
-            "uid": "antifraud"
-          },
-          "rawQuery": true,
-          "rawSql": "SELECT round(avg(trust_score),1) FROM v_accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL)",
-          "format": "table"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Аккаунты"
+            },
+            "properties": [
               {
-                "value": null,
-                "color": "red"
-              },
-              {
-                "value": 20,
-                "color": "orange"
-              },
-              {
-                "value": 40,
-                "color": "blue"
-              },
-              {
-                "value": 70,
-                "color": "green"
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
               }
             ]
           },
-          "color": {
-            "mode": "thresholds"
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сессии"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
           },
-          "min": 0,
-          "max": 100
-        },
-        "overrides": []
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Подозрительные"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "green"
+                    },
+                    {
+                      "value": 1,
+                      "color": "orange"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Блокировки"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "green"
+                    },
+                    {
+                      "value": 1,
+                      "color": "red"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
-      "options": {}
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "orientation": "vertical",
+        "justifyMode": "center",
+        "text": {
+          "titleSize": 13,
+          "valueSize": 30
+        },
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
     },
     {
-      "id": 5,
-      "title": "Регистрации по дням",
-      "type": "timeseries",
+      "id": 51,
+      "title": "Требуют внимания",
+      "type": "table",
       "gridPos": {
         "x": 0,
-        "y": 4,
-        "w": 14,
-        "h": 8
+        "y": 3,
+        "w": 24,
+        "h": 6
       },
       "datasource": {
         "type": "postgres",
@@ -233,209 +199,228 @@
             "uid": "antifraud"
           },
           "rawQuery": true,
-          "rawSql": "SELECT date_trunc('day',registered_at) AS time,count(*) AS \"Регистрации\" FROM accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL) AND $__timeFilter(registered_at) GROUP BY 1 ORDER BY 1",
+          "rawSql": "WITH queue AS (\nSELECT a.id AS \"ID\", a.status AS \"Статус\", a.trust_score AS \"Рейтинг\",\n coalesce(e.signal,'Открыть историю') AS \"Последний штраф\",\n CASE WHEN v.id IS NULL THEN 'Не начата' ELSE '№ '||v.id END AS \"Проверка\"\nFROM v_accounts a\nLEFT JOIN LATERAL (\n SELECT NULLIF(concat_ws(', ',\n CASE WHEN metadata->'rules' ? 'vpn' THEN 'Вход через VPN' END,\n CASE WHEN metadata->'rules' ? 'country_changed' THEN 'Смена страны' END,\n CASE WHEN metadata->'rules' ? 'rapid_country' THEN 'Быстрая смена страны' END,\n CASE WHEN metadata->'rules' ? 'parallel_countries' THEN 'Сессии в разных странах' END,\n CASE WHEN metadata->'rules' ? 'region_denied' THEN 'Ограничение региона' END,\n CASE WHEN metadata->'rules' ? 'country_review' THEN 'Проверить страну' END,\n CASE WHEN metadata->'rules' ? 'repeat' THEN 'Повтор сообщений' END,\n CASE WHEN metadata->'rules' ? 'rate' THEN 'Частые сообщения' END,\n CASE WHEN metadata->'rules' ? 'parallel_sessions' THEN 'Много сессий' END,\n CASE WHEN metadata->'rules' ? 'first_login' THEN 'Первый вход' END), '') AS signal FROM events WHERE account_id=a.id AND score_delta<0 ORDER BY id DESC LIMIT 1\n) e ON true\nLEFT JOIN LATERAL (\n SELECT id FROM reviews WHERE account_id=a.id AND closed_at IS NULL ORDER BY id DESC LIMIT 1\n) v ON true\nWHERE (${source:sqlstring}='Все' OR a.openwebui_user_id IS NOT NULL)\n AND a.status IN ('Заблокированный','Подозрительный')\nORDER BY (v.id IS NULL) DESC, (a.status='Заблокированный') DESC, a.trust_score, a.id DESC\n)\nSELECT * FROM queue\nUNION ALL\nSELECT NULL,NULL,NULL,'Нет рисковых аккаунтов',NULL\nWHERE NOT EXISTS (SELECT FROM queue)",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "",
+          "custom": {
+            "align": "left",
+            "minWidth": 65
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ID"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть профиль",
+                    "url": "/d/users?var-source=${source:percentencode}&var-account=${__value.raw}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 55
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Статус"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Доверенный": {
+                        "text": "Доверенный",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Обычный": {
+                        "text": "Обычный",
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "Подозрительный": {
+                        "text": "Подозрительный",
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "Заблокированный": {
+                        "text": "Заблокированный",
+                        "color": "red",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Рейтинг"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Проверка"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 98
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Последний штраф"
+            },
+            "properties": [
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "description": "Текущий риск вне зависимости от периода. Сначала аккаунты без открытой проверки. Нажмите ID для разбора."
+    },
+    {
+      "id": 53,
+      "title": "Активность чата",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "antifraud"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "rawQuery": true,
+          "rawSql": "WITH bounds AS (\n SELECT date_trunc('hour',$__timeFrom()::timestamptz) AS start_at,\n date_trunc('hour',$__timeTo()::timestamptz) AS end_at\n), activity AS (\n SELECT date_trunc('hour',created_at) AS bucket,\n count(*) FILTER(WHERE event_type='message_sent') AS sent,\n count(*) FILTER(WHERE event_type='message_denied' OR (event_type='message_sent' AND EXISTS (SELECT 1 FROM actions x WHERE x.event_id=e.id AND action_type='auto_block'))) AS denied\n FROM events e JOIN accounts a ON a.id=e.account_id\n WHERE $__timeFilter(created_at) AND (${source:sqlstring}='Все' OR a.openwebui_user_id IS NOT NULL)\n GROUP BY 1\n)\nSELECT hour AS time,coalesce(sent,0) AS \"Отправки\",coalesce(denied,0) AS \"Отказы\"\nFROM bounds CROSS JOIN LATERAL generate_series(start_at,end_at,interval '1 hour') AS hour\nLEFT JOIN activity ON bucket=hour ORDER BY 1",
           "format": "time_series"
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "min": 0,
+          "decimals": 0,
           "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 65
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "axisLabel": "",
+            "axisBorderShow": false
           }
         },
-        "overrides": []
-      },
-      "options": {}
-    },
-    {
-      "id": 6,
-      "title": "Статусы",
-      "type": "piechart",
-      "gridPos": {
-        "x": 14,
-        "y": 4,
-        "w": 10,
-        "h": 8
-      },
-      "datasource": {
-        "type": "postgres",
-        "uid": "antifraud"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "postgres",
-            "uid": "antifraud"
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Отправки"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
           },
-          "rawQuery": true,
-          "rawSql": "SELECT status,count(*) AS \"Всего\" FROM v_accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL) GROUP BY status",
-          "format": "table"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Отказы"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "reduceOptions": {
-          "values": true,
-          "fields": "",
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
         "legend": {
-          "displayMode": "table",
-          "placement": "right",
           "showLegend": true,
-          "values": [
-            "value"
-          ]
+          "placement": "bottom",
+          "displayMode": "list",
+          "calcs": []
         },
-        "pieType": "donut"
-      }
-    },
-    {
-      "id": 7,
-      "title": "Распределение рейтинга",
-      "type": "histogram",
-      "gridPos": {
-        "x": 0,
-        "y": 12,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "postgres",
-        "uid": "antifraud"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "postgres",
-            "uid": "antifraud"
-          },
-          "rawQuery": true,
-          "rawSql": "SELECT trust_score AS \"Баллы\" FROM accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL)",
-          "format": "table"
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
-      ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
       },
-      "options": {
-        "bucketSize": 10
-      }
-    },
-    {
-      "id": 8,
-      "title": "Сообщения по часам",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 12,
-        "y": 12,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "postgres",
-        "uid": "antifraud"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "postgres",
-            "uid": "antifraud"
-          },
-          "rawQuery": true,
-          "rawSql": "SELECT date_trunc('hour',created_at) AS time,count(*) AS \"Сообщения\" FROM events WHERE event_type='message_sent' AND $__timeFilter(created_at) GROUP BY 1 ORDER BY 1",
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "options": {}
-    },
-    {
-      "id": 9,
-      "title": "События за период",
-      "type": "table",
-      "gridPos": {
-        "x": 0,
-        "y": 20,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "postgres",
-        "uid": "antifraud"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "postgres",
-            "uid": "antifraud"
-          },
-          "rawQuery": true,
-          "rawSql": "SELECT event_type AS \"Тип\",count(*) AS \"Количество\" FROM events WHERE account_id IN (SELECT id FROM accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL) AND (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL)) AND $__timeFilter(created_at) GROUP BY 1 ORDER BY 2 DESC",
-          "format": "table"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "options": {}
-    },
-    {
-      "id": 10,
-      "title": "10 самых низких рейтингов",
-      "type": "table",
-      "gridPos": {
-        "x": 12,
-        "y": 20,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "postgres",
-        "uid": "antifraud"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "postgres",
-            "uid": "antifraud"
-          },
-          "rawQuery": true,
-          "rawSql": "SELECT id,trust_score AS \"Рейтинг\",status AS \"Статус\" FROM v_accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL) ORDER BY trust_score,id LIMIT 10",
-          "format": "table"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "options": {}
+      "description": "По часам. Сообщение, вызвавшее блокировку, учитывается и в отправках, и в отказах."
     },
     {
       "id": 11,
-      "title": "Последние события за период",
+      "title": "Последние события",
       "type": "table",
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 16,
         "w": 24,
-        "h": 10
+        "h": 8
       },
       "datasource": {
         "type": "postgres",
@@ -449,16 +434,472 @@
             "uid": "antifraud"
           },
           "rawQuery": true,
-          "rawSql": "SELECT created_at AS \"Время\",account_id AS \"ID\",event_type AS \"Событие\",score_before AS \"До\",score_delta AS \"Баллы\",score_after AS \"После\" FROM events WHERE account_id IN (SELECT id FROM accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL) AND (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL)) AND $__timeFilter(created_at) ORDER BY created_at DESC LIMIT 200",
+          "rawSql": "SELECT created_at AS \"Время\",account_id AS \"ID\",CASE event_type WHEN 'message_sent' THEN 'Сообщение' WHEN 'message_denied' THEN 'Отказ в доступе' WHEN 'registration' THEN 'Регистрация' WHEN 'session_created' THEN 'Начало сессии' WHEN 'login_success' THEN 'Вход' WHEN 'logout' THEN 'Выход' WHEN 'manual_unblock' THEN 'Доступ восстановлен' WHEN 'baseline' THEN 'Начальная оценка' WHEN 'email_verified' THEN 'Почта подтверждена' WHEN 'normal_activity' THEN 'Обычная активность' WHEN 'payment_success' THEN 'Оплата' WHEN 'country_changed' THEN 'Смена страны' WHEN 'failed_logins' THEN 'Ошибки входа' WHEN 'suspicious_activity' THEN 'Подозрительная активность' WHEN 'spam' THEN 'Спам' ELSE event_type END AS \"Событие\",score_delta AS \"Баллы\",score_after AS \"Рейтинг\" FROM events WHERE account_id IN (SELECT id FROM accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL)) AND $__timeFilter(created_at) ORDER BY created_at DESC LIMIT 200",
           "format": "table"
         }
       ],
       "fieldConfig": {
-        "defaults": {},
-        "overrides": []
+        "defaults": {
+          "noValue": "—",
+          "custom": {
+            "align": "left",
+            "minWidth": 65
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ID"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть профиль",
+                    "url": "/d/users?var-source=Все&var-account=${__value.raw}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 55
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Рейтинг"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 82
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Время"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 164
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Баллы"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "red"
+                    },
+                    {
+                      "value": 0,
+                      "color": "text"
+                    },
+                    {
+                      "value": 1,
+                      "color": "green"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Событие"
+            },
+            "properties": [
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          }
+        ]
       },
-      "options": {}
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 50,
+      "type": "row",
+      "title": "Дополнительная статистика",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 4,
+          "title": "Средний рейтинг",
+          "type": "stat",
+          "gridPos": {
+            "x": 0,
+            "y": 26,
+            "w": 6,
+            "h": 7
+          },
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "postgres",
+                "uid": "antifraud"
+              },
+              "rawQuery": true,
+              "rawSql": "SELECT round(avg(trust_score),1) FROM v_accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL)",
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "red"
+                  },
+                  {
+                    "value": 20,
+                    "color": "orange"
+                  },
+                  {
+                    "value": 40,
+                    "color": "blue"
+                  },
+                  {
+                    "value": 70,
+                    "color": "green"
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              },
+              "min": 0,
+              "max": 100
+            },
+            "overrides": []
+          },
+          "options": {
+            "graphMode": "none",
+            "textMode": "value",
+            "colorMode": "value"
+          }
+        },
+        {
+          "id": 6,
+          "title": "Статусы пользователей",
+          "type": "piechart",
+          "gridPos": {
+            "x": 6,
+            "y": 26,
+            "w": 8,
+            "h": 7
+          },
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "postgres",
+                "uid": "antifraud"
+              },
+              "rawQuery": true,
+              "rawSql": "SELECT status,count(*) AS \"Всего\" FROM v_accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL) GROUP BY status",
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "values": true,
+              "fields": "",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "showLegend": true,
+              "values": [
+                "value"
+              ]
+            },
+            "pieType": "donut"
+          }
+        },
+        {
+          "id": 7,
+          "title": "Распределение рейтинга",
+          "type": "histogram",
+          "gridPos": {
+            "x": 14,
+            "y": 26,
+            "w": 10,
+            "h": 7
+          },
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "postgres",
+                "uid": "antifraud"
+              },
+              "rawQuery": true,
+              "rawSql": "SELECT trust_score AS \"Баллы\" FROM accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL)",
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "bucketSize": 10
+          }
+        },
+        {
+          "id": 5,
+          "title": "Регистрации по дням",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 33,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "postgres",
+                "uid": "antifraud"
+              },
+              "rawQuery": true,
+              "rawSql": "SELECT date_trunc('day',registered_at) AS time,count(*) AS \"Регистрации\" FROM accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL) AND $__timeFilter(registered_at) GROUP BY 1 ORDER BY 1",
+              "format": "time_series"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 65
+              },
+              "min": 0,
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "showLegend": false
+            }
+          }
+        },
+        {
+          "id": 9,
+          "title": "События по типам",
+          "type": "table",
+          "gridPos": {
+            "x": 12,
+            "y": 33,
+            "w": 6,
+            "h": 8
+          },
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "postgres",
+                "uid": "antifraud"
+              },
+              "rawQuery": true,
+              "rawSql": "SELECT CASE event_type WHEN 'message_sent' THEN 'Отправка сообщения' WHEN 'message_denied' THEN 'Отказ в доступе' WHEN 'registration' THEN 'Регистрация' WHEN 'session_created' THEN 'Начало сессии' WHEN 'login_success' THEN 'Вход' WHEN 'logout' THEN 'Выход' WHEN 'manual_unblock' THEN 'Доступ восстановлен' WHEN 'baseline' THEN 'Начальная оценка' WHEN 'email_verified' THEN 'Почта подтверждена' WHEN 'normal_activity' THEN 'Обычная активность' WHEN 'payment_success' THEN 'Оплата' WHEN 'country_changed' THEN 'Смена страны' WHEN 'failed_logins' THEN 'Ошибки входа' WHEN 'suspicious_activity' THEN 'Подозрительная активность' WHEN 'spam' THEN 'Спам' ELSE event_type END AS \"Тип\",count(*) AS \"Количество\" FROM events WHERE account_id IN (SELECT id FROM accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL)) AND $__timeFilter(created_at) GROUP BY 1 ORDER BY 2 DESC",
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "—"
+            },
+            "overrides": []
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          }
+        },
+        {
+          "id": 10,
+          "title": "Низкий рейтинг",
+          "type": "table",
+          "gridPos": {
+            "x": 18,
+            "y": 33,
+            "w": 6,
+            "h": 8
+          },
+          "datasource": {
+            "type": "postgres",
+            "uid": "antifraud"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "postgres",
+                "uid": "antifraud"
+              },
+              "rawQuery": true,
+              "rawSql": "SELECT id AS \"ID\",trust_score AS \"Рейтинг\",status AS \"Статус\" FROM v_accounts WHERE (${source:sqlstring}='Все' OR openwebui_user_id IS NOT NULL) ORDER BY trust_score,id LIMIT 10",
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "—"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "ID"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Открыть профиль",
+                        "url": "/d/users?var-source=Все&var-account=${__value.raw}"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 96
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Статус"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "Доверенный": {
+                            "text": "Доверенный",
+                            "color": "green",
+                            "index": 0
+                          },
+                          "Обычный": {
+                            "text": "Обычный",
+                            "color": "blue",
+                            "index": 1
+                          },
+                          "Подозрительный": {
+                            "text": "Подозрительный",
+                            "color": "orange",
+                            "index": 2
+                          },
+                          "Заблокированный": {
+                            "text": "Заблокированный",
+                            "color": "red",
+                            "index": 3
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          }
+        }
+      ],
+      "targets": []
     }
   ],
-  "refresh": "5s"
+  "refresh": "5s",
+  "version": 1
 }

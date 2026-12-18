@@ -45,7 +45,7 @@
   "panels": [
     {
       "id": 1,
-      "title": "Профиль • $account",
+      "title": "Профиль № $account",
       "type": "table",
       "gridPos": {
         "x": 0,

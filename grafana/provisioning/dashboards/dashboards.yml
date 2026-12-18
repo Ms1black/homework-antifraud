@@ -2,5 +2,7 @@ apiVersion: 1
 providers:
   - name: Antifraud
     type: file
+    updateIntervalSeconds: 30
     options:
       path: /etc/antifraud
+
